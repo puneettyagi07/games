@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tic Tac Toe</title>
+  <style>
+    /* =========================================
+       Design Tokens & Theme Variables
+       ========================================= */
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-cell: #f1f5f9;
+      --bg-cell-hover: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --border-color: #e2e8f0;
+
+      /* Player & State Accents */
+      --color-x: #4f46e5;
+      --color-x-soft: rgba(79, 70, 229, 0.12);
+      --color-o: #e11d48;
+      --color-o-soft: rgba(225, 29, 72, 0.12);
+      --color-draw: #475569;
+      --color-win-bg: #d1fae5;
+      --color-win-border: #10b981;
+      --color-win-text: #065f46;
+
+      /* Elevation & Radius */
+      --shadow-card: 0 10px 25px -5px rgba(15, 23, 42, 0.08),
+                     0 4px 10px -2px rgba(15, 23, 42, 0.04);
+      --shadow-btn: 0 2px 6px rgba(15, 23, 42, 0.1);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    /* Automatic Dark Mode Adaptation */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-page: #0f172a;
+        --bg-card: #1e293b;
+        --bg-cell: #0f172a;
+        --bg-cell-hover: #334155;
+        --text-primary: #f8fafc;
+        --text-secondary: #94a3b8;
+        --border-color: #334155;
+
+        --color-x: #818cf8;
+        --color-x-soft: rgba(129, 140, 248, 0.16);
+        --color-o: #fb7185;
+        --color-o-soft: rgba(251, 113, 133, 0.16);
+        --color-draw: #cbd5e1;
+        --color-win-bg: rgba(16, 185, 129, 0.2);
+        --color-win-border: #34d399;
+        --color-win-text: #6ee7b7;
+
+        --shadow-card: 0 12px 30px -5px rgba(0, 0, 0, 0.45);
+        --shadow-btn: 0 2px 8px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    /* =========================================
+       Base & Reset Styles
+       ========================================= */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+        Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =========================================
+       Main Game Container
+       ========================================= */
+    .game-container {
+      width: 100%;
+      max-width: 420px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Header */
+    .game-header {
+      text-align: center;
+    }
+
+    .game-title {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+    }
+
+    .game-subtitle {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* =========================================
+       Scoreboard Section
+       ========================================= */
+    .scoreboard {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .score-card {
+      background-color: var(--bg-cell);
+      border: 2px solid transparent;
+      border-radius: var(--radius-md);
+      padding: 10px 8px;
+      text-align: center;
+      transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .score-card.active-x {
+      border-color: var(--color-x);
+      background-color: var(--color-x-soft);
+    }
+
+    .score-card.active-o {
+      border-color: var(--color-o);
+      background-color: var(--color-o-soft);
+    }
+
+    .score-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+
+    .score-card.x-card .score-label {
+      color: var(--color-x);
+    }
+
+    .score-card.o-card .score-label {
+      color: var(--color-o);
+    }
+
+    .score-value {
+      display: block;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    /* =========================================
+       Status Indicator
+       ========================================= */
+    .status-bar {
+      text-align: center;
+      font-size: 1rem;
+      font-weight: 600;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-cell);
+      color: var(--text-primary);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .status-bar.turn-x {
+      color: var(--color-x);
+      background-color: var(--color-x-soft);
+    }
+
+    .status-bar.turn-o {
+      color: var(--color-o);
+      background-color: var(--color-o-soft);
+    }
+
+    .status-bar.win-state {
+      color: var(--color-win-text);
+      background-color: var(--color-win-bg);
+    }
+
+    .status-bar.draw-state {
+      color: var(--color-draw);
+    }
+
+    /* =========================================
+       3x3 Game Board
+       ========================================= */
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      width: 100%;
+    }
+
+    .cell {
+      aspect-ratio: 1 / 1;
+      width: 100%;
+      background-color: var(--bg-cell);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-size: clamp(2.25rem, 9vw, 3.25rem);
+      font-weight: 800;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.18s ease,
+                  border-color 0.18s ease,
+                  transform 0.12s ease;
+    }
+
+    .cell:hover:not(:disabled) {
+      background-color: var(--bg-cell-hover);
+      transform: translateY(-2px);
+    }
+
+    .cell:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .cell:focus-visible {
+      outline: 3px solid var(--color-x);
+      outline-offset: 2px;
+    }
+
+    .cell:disabled {
+      cursor: default;
+    }
+
+    /* Player Marks */
+    .cell.mark-x {
+      color: var(--color-x);
+    }
+
+    .cell.mark-o {
+      color: var(--color-o);
+    }
+
+    /* Pop-in animation for placed marks */
+    .cell .mark {
+      display: inline-block;
+      animation: popIn 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes popIn {
+      0% {
+        transform: scale(0.4);
+        opacity: 0;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    /* Winning Cell Highlight */
+    .cell.win {
+      background-color: var(--color-win-bg);
+      border-color: var(--color-win-border);
+      color: var(--color-win-text);
+      animation: winPulse 0.45s ease forwards;
+    }
+
+    @keyframes winPulse {
+      0% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.06);
+      }
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    /* =========================================
+       Action Controls
+       ========================================= */
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .btn {
+      flex: 1;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      border: none;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.2s ease, background-color 0.2s ease;
+      box-shadow: var(--shadow-btn);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn:focus-visible {
+      outline: 3px solid var(--color-x);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background-color: var(--color-x);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-cell);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+      box-shadow: none;
+      flex: 0 0 auto;
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--bg-cell-hover);
+      color: var(--text-primary);
+    }
+
+    /* Responsive adjustments for very small screens */
+    @media (max-width: 380px) {
+      .game-container {
+        padding: 20px 16px;
+        gap: 16px;
+      }
+
+      .board {
+        gap: 8px;
+      }
+
+      .controls {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Main Game Wrapper -->
+  <main class="game-container" aria-label="Tic Tac Toe Game">
+    <!-- Title Section -->
+    <header class="game-header">
+      <h1 class="game-title">Tic Tac Toe</h1>
+      <p class="game-subtitle">Get three in a row to win</p>
+    </header>
+
+    <!-- Scoreboard -->
+    <section class="scoreboard" aria-label="Scoreboard">
+      <div id="card-x" class="score-card x-card active-x">
+        <span class="score-label">Player X</span>
+        <span id="score-x" class="score-value">0</span>
+      </div>
+      <div id="card-draw" class="score-card">
+        <span class="score-label">Draws</span>
+        <span id="score-draw" class="score-value">0</span>
+      </div>
+      <div id="card-o" class="score-card o-card">
+        <span class="score-label">Player O</span>
+        <span id="score-o" class="score-value">0</span>
+      </div>
+    </section>
+
+    <!-- Live Turn / Result Status Indicator -->
+    <div id="status" class="status-bar turn-x" role="status" aria-live="polite">
+      Player X's Turn
+    </div>
+
+    <!-- 3x3 Game Board -->
+    <section id="board" class="board" role="grid" aria-label="Tic Tac Toe Board">
+      <button type="button" class="cell" data-index="0" aria-label="Row 1, Column 1, empty"></button>
+      <button type="button" class="cell" data-index="1" aria-label="Row 1, Column 2, empty"></button>
+      <button type="button" class="cell" data-index="2" aria-label="Row 1, Column 3, empty"></button>
+      <button type="button" class="cell" data-index="3" aria-label="Row 2, Column 1, empty"></button>
+      <button type="button" class="cell" data-index="4" aria-label="Row 2, Column 2, empty"></button>
+      <button type="button" class="cell" data-index="5" aria-label="Row 2, Column 3, empty"></button>
+      <button type="button" class="cell" data-index="6" aria-label="Row 3, Column 1, empty"></button>
+      <button type="button" class="cell" data-index="7" aria-label="Row 3, Column 2, empty"></button>
+      <button type="button" class="cell" data-index="8" aria-label="Row 3, Column 3, empty"></button>
+    </section>
+
+    <!-- Action Buttons -->
+    <div class="controls">
+      <button type="button" id="restart-btn" class="btn btn-primary">Restart Game</button>
+      <button type="button" id="reset-score-btn" class="btn btn-secondary" title="Reset scoreboard">Reset Scores</button>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * Tic Tac Toe Game Logic (Vanilla JavaScript)
+     * Manages board state, win/draw detection, UI updates, and score tracking.
+     */
+    (function () {
+      'use strict';
+
+      // All 8 possible winning combinations (rows, columns, diagonals)
+      const WINNING_COMBINATIONS = [
+        [0, 1, 2], // Top row
+        [3, 4, 5], // Middle row
+        [6, 7, 8], // Bottom row
+        [0, 3, 6], // Left column
+        [1, 4, 7], // Middle column
+        [2, 5, 8], // Right column
+        [0, 4, 8], // Diagonal top-left to bottom-right
+        [2, 4, 6]  // Diagonal top-right to bottom-left
+      ];
+
+      // Game State
+      let boardState = Array(9).fill('');
+      let currentPlayer = 'X';
+      let isGameActive = true;
+      const scores = {
+        X: 0,
+        O: 0,
+        draw: 0
+      };
+
+      // DOM References
+      const cells = document.querySelectorAll('.cell');
+      const statusEl = document.getElementById('status');
+      const scoreXEl = document.getElementById('score-x');
+      const scoreOEl = document.getElementById('score-o');
+      const scoreDrawEl = document.getElementById('score-draw');
+      const cardXEl = document.getElementById('card-x');
+      const cardOEl = document.getElementById('card-o');
+      const restartBtn = document.getElementById('restart-btn');
+      const resetScoreBtn = document.getElementById('reset-score-btn');
+
+      /**
+       * Helper to compute human-readable row and column for accessibility labels.
+       * @param {number} index - Cell index (0-8)
+       * @returns {string}
+       */
+      function getCellPositionLabel(index) {
+        const row = Math.floor(index / 3) + 1;
+        const col = (index % 3) + 1;
+        return `Row ${row}, Column ${col}`;
+      }
+
+      /**
+       * Updates the status bar text and styling.
+       * @param {string} message - Status message to display
+       * @param {string} stateClass - CSS modifier class ('turn-x', 'turn-o', 'win-state', 'draw-state')
+       */
+      function updateStatus(message, stateClass) {
+        statusEl.textContent = message;
+        statusEl.className = `status-bar ${stateClass}`;
+      }
+
+      /**
+       * Highlights the active player's card in the scoreboard.
+       */
+      function updateActiveScoreCard() {
+        cardXEl.classList.toggle('active-x', isGameActive && currentPlayer === 'X');
+        cardOEl.classList.toggle('active-o', isGameActive && currentPlayer === 'O');
+      }
+
+      /**
+       * Syncs the scoreboard DOM elements with the current scores object.
+       */
+      function updateScoreboard() {
+        scoreXEl.textContent = scores.X;
+        scoreOEl.textContent = scores.O;
+        scoreDrawEl.textContent = scores.draw;
+      }
+
+      /**
+       * Checks if the current board state has a winning combination.
+       * @returns {number[] | null} Winning indices array or null if no winner yet
+       */
+      function getWinningCombination() {
+        for (const combo of WINNING_COMBINATIONS) {
+          const [a, b, c] = combo;
+          if (
+            boardState[a] &&
+            boardState[a] === boardState[b] &&
+            boardState[a] === boardState[c]
+          ) {
+            return combo;
+          }
+        }
+        return null;
+      }
+
+      /**
+       * Handles a click on a board cell.
+       * @param {MouseEvent} event
+       */
+      function handleCellClick(event) {
+        try {
+          const cell = event.currentTarget;
+          const index = Number(cell.dataset.index);
+
+          // Ignore clicks if game is over or cell is already occupied
+          if (!isGameActive || Number.isNaN(index) || boardState[index] !== '') {
+            return;
+          }
+
+          // Update internal state
+          boardState[index] = currentPlayer;
+
+          // Render mark with pop-in animation
+          const markSpan = document.createElement('span');
+          markSpan.className = 'mark';
+          markSpan.textContent = currentPlayer;
+          cell.appendChild(markSpan);
+          cell.classList.add(currentPlayer === 'X' ? 'mark-x' : 'mark-o');
+          cell.disabled = true;
+          cell.setAttribute(
+            'aria-label',
+            `${getCellPositionLabel(index)}, ${currentPlayer}`
+          );
+
+          // Check for a win
+          const winningCombo = getWinningCombination();
+          if (winningCombo) {
+            isGameActive = false;
+            scores[currentPlayer] += 1;
+            updateScoreboard();
+
+            // Highlight winning cells and disable remaining cells
+            winningCombo.forEach((winIndex) => {
+              cells[winIndex].classList.add('win');
+            });
+            cells.forEach((c) => {
+              c.disabled = true;
+            });
+
+            updateStatus(`Player ${currentPlayer} Wins!`, 'win-state');
+            updateActiveScoreCard();
+            return;
+          }
+
+          // Check for a draw (all cells filled with no winner)
+          if (boardState.every((val) => val !== '')) {
+            isGameActive = false;
+            scores.draw += 1;
+            updateScoreboard();
+            updateStatus("It's a Draw!", 'draw-state');
+            updateActiveScoreCard();
+            return;
+          }
+
+          // Switch to the next player
+          currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+          updateStatus(
+            `Player ${currentPlayer}'s Turn`,
+            currentPlayer === 'X' ? 'turn-x' : 'turn-o'
+          );
+          updateActiveScoreCard();
+        } catch (error) {
+          console.error('Error handling cell click:', error);
+        }
+      }
+
+      /**
+       * Resets the game board for a new round while keeping current scores.
+       */
+      function restartGame() {
+        try {
+          boardState = Array(9).fill('');
+          currentPlayer = 'X';
+          isGameActive = true;
+
+          cells.forEach((cell, index) => {
+            cell.textContent = '';
+            cell.className = 'cell';
+            cell.disabled = false;
+            cell.setAttribute(
+              'aria-label',
+              `${getCellPositionLabel(index)}, empty`
+            );
+          });
+
+          updateStatus("Player X's Turn", 'turn-x');
+          updateActiveScoreCard();
+        } catch (error) {
+          console.error('Error restarting game:', error);
+        }
+      }
+
+      /**
+       * Resets all scores to zero and restarts the board.
+       */
+      function resetScores() {
+        try {
+          scores.X = 0;
+          scores.O = 0;
+          scores.draw = 0;
+          updateScoreboard();
+          restartGame();
+        } catch (error) {
+          console.error('Error resetting scores:', error);
+        }
+      }
+
+      /**
+       * Initializes event listeners.
+       */
+      function init() {
+        cells.forEach((cell) => {
+          cell.addEventListener('click', handleCellClick);
+        });
+        restartBtn.addEventListener('click', restartGame);
+        resetScoreBtn.addEventListener('click', resetScores);
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
