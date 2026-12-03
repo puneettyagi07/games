@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stone Paper Scissors</title>
+  <style>
+    /* =========================================
+       Base Reset & Neutral Design Tokens
+       ========================================= */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-page: #f3f4f6;
+      --bg-card: #ffffff;
+      --bg-subtle: #f9fafb;
+      --border-color: #e5e7eb;
+      --text-primary: #111827;
+      --text-secondary: #6b7280;
+      --hover-bg: #f3f4f6;
+      --active-bg: #e5e7eb;
+      --win-color: #15803d;
+      --lose-color: #b91c1c;
+      --draw-color: #4b5563;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      line-height: 1.5;
+    }
+
+    /* =========================================
+       Main Centered Card Container
+       ========================================= */
+    .game-card {
+      background-color: var(--bg-card);
+      width: 100%;
+      max-width: 420px;
+      padding: 32px 24px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-color);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+      text-align: center;
+    }
+
+    .game-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 24px;
+      color: var(--text-primary);
+    }
+
+    /* =========================================
+       Scoreboard Section
+       ========================================= */
+    .scoreboard {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-bottom: 24px;
+    }
+
+    .score-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .score-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+
+    .score-value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+
+    .score-divider {
+      width: 1px;
+      height: 36px;
+      background-color: var(--border-color);
+      margin: 0 12px;
+    }
+
+    /* =========================================
+       Player Choice Buttons
+       ========================================= */
+    .choices-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .choice-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 16px 8px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--text-primary);
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .choice-btn:hover {
+      background-color: var(--hover-bg);
+      border-color: #d1d5db;
+    }
+
+    .choice-btn:active {
+      background-color: var(--active-bg);
+      transform: scale(0.97);
+    }
+
+    .choice-btn:focus-visible {
+      outline: 2px solid var(--text-primary);
+      outline-offset: 2px;
+    }
+
+    .choice-emoji {
+      font-size: 2rem;
+      line-height: 1;
+    }
+
+    .choice-name {
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    /* =========================================
+       Result Display Area
+       ========================================= */
+    .result-area {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 18px 16px;
+      margin-bottom: 24px;
+      min-height: 98px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .round-choices {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .outcome-message {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .outcome-win {
+      color: var(--win-color);
+    }
+
+    .outcome-lose {
+      color: var(--lose-color);
+    }
+
+    .outcome-draw {
+      color: var(--draw-color);
+    }
+
+    /* =========================================
+       Reset Button
+       ========================================= */
+    .reset-btn {
+      width: 100%;
+      padding: 12px 16px;
+      background-color: transparent;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .reset-btn:hover {
+      background-color: var(--hover-bg);
+      color: var(--text-primary);
+      border-color: #d1d5db;
+    }
+
+    .reset-btn:active {
+      background-color: var(--active-bg);
+    }
+
+    .reset-btn:focus-visible {
+      outline: 2px solid var(--text-primary);
+      outline-offset: 2px;
+    }
+
+    /* =========================================
+       Mobile Responsiveness
+       ========================================= */
+    @media (max-width: 380px) {
+      .game-card {
+        padding: 24px 16px;
+      }
+
+      .choices-grid {
+        gap: 8px;
+      }
+
+      .choice-btn {
+        padding: 14px 4px;
+      }
+
+      .choice-emoji {
+        font-size: 1.75rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Main Centered Game Container -->
+  <main class="game-card">
+    <h1 class="game-title">Stone Paper Scissors</h1>
+
+    <!-- Scoreboard: You vs Computer -->
+    <section class="scoreboard" aria-label="Scoreboard">
+      <div class="score-box">
+        <span class="score-label">You</span>
+        <span id="player-score" class="score-value">0</span>
+      </div>
+      <div class="score-divider" aria-hidden="true"></div>
+      <div class="score-box">
+        <span class="score-label">Computer</span>
+        <span id="computer-score" class="score-value">0</span>
+      </div>
+    </section>
+
+    <!-- Player Choice Buttons -->
+    <section class="choices-grid" aria-label="Choose your move">
+      <button type="button" class="choice-btn" data-choice="stone" aria-label="Choose Stone">
+        <span class="choice-emoji" aria-hidden="true">🪨</span>
+        <span class="choice-name">Stone</span>
+      </button>
+      <button type="button" class="choice-btn" data-choice="paper" aria-label="Choose Paper">
+        <span class="choice-emoji" aria-hidden="true">📄</span>
+        <span class="choice-name">Paper</span>
+      </button>
+      <button type="button" class="choice-btn" data-choice="scissors" aria-label="Choose Scissors">
+        <span class="choice-emoji" aria-hidden="true">✂️</span>
+        <span class="choice-name">Scissors</span>
+      </button>
+    </section>
+
+    <!-- Round Result Area -->
+    <section class="result-area" aria-live="polite">
+      <p id="round-choices" class="round-choices">Choose Stone, Paper, or Scissors to play.</p>
+      <p id="outcome-message" class="outcome-message">Make your move!</p>
+    </section>
+
+    <!-- Reset Button -->
+    <button type="button" id="reset-btn" class="reset-btn">Reset</button>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Configuration for game choices and winning rules
+      const CHOICES = {
+        stone: { label: 'Stone', emoji: '🪨', beats: 'scissors' },
+        paper: { label: 'Paper', emoji: '📄', beats: 'stone' },
+        scissors: { label: 'Scissors', emoji: '✂️', beats: 'paper' }
+      };
+
+      const CHOICE_KEYS = Object.keys(CHOICES);
+
+      // Game state
+      let playerScore = 0;
+      let computerScore = 0;
+
+      // DOM elements
+      const playerScoreEl = document.getElementById('player-score');
+      const computerScoreEl = document.getElementById('computer-score');
+      const roundChoicesEl = document.getElementById('round-choices');
+      const outcomeMessageEl = document.getElementById('outcome-message');
+      const choiceButtons = document.querySelectorAll('.choice-btn');
+      const resetButton = document.getElementById('reset-btn');
+
+      /**
+       * Randomly selects a move for the computer.
+       * @returns {string} One of 'stone', 'paper', or 'scissors'.
+       */
+      function getComputerChoice() {
+        const randomIndex = Math.floor(Math.random() * CHOICE_KEYS.length);
+        return CHOICE_KEYS[randomIndex];
+      }
+
+      /**
+       * Determines the winner of a single round.
+       * @param {string} playerMove
+       * @param {string} computerMove
+       * @returns {'win' | 'lose' | 'draw'}
+       */
+      function determineOutcome(playerMove, computerMove) {
+        if (playerMove === computerMove) {
+          return 'draw';
+        }
+        return CHOICES[playerMove].beats === computerMove ? 'win' : 'lose';
+      }
+
+      /**
+       * Updates the scoreboard and result text in the DOM.
+       * @param {string} playerMove
+       * @param {string} computerMove
+       * @param {'win' | 'lose' | 'draw'} outcome
+       */
+      function updateDisplay(playerMove, computerMove, outcome) {
+        const p = CHOICES[playerMove];
+        const c = CHOICES[computerMove];
+
+        // Update scores
+        playerScoreEl.textContent = playerScore;
+        computerScoreEl.textContent = computerScore;
+
+        // Show both choices clearly
+        roundChoicesEl.textContent = `You: ${p.emoji} ${p.label}  vs  Computer: ${c.emoji} ${c.label}`;
+
+        // Reset outcome color classes before applying the new one
+        outcomeMessageEl.classList.remove('outcome-win', 'outcome-lose', 'outcome-draw');
+
+        if (outcome === 'win') {
+          outcomeMessageEl.textContent = 'You Win!';
+          outcomeMessageEl.classList.add('outcome-win');
+        } else if (outcome === 'lose') {
+          outcomeMessageEl.textContent = 'Computer Wins!';
+          outcomeMessageEl.classList.add('outcome-lose');
+        } else {
+          outcomeMessageEl.textContent = "It's a Draw!";
+          outcomeMessageEl.classList.add('outcome-draw');
+        }
+      }
+
+      /**
+       * Handles a single round when the player selects a move.
+       * @param {string} playerMove
+       */
+      function playRound(playerMove) {
+        try {
+          if (!CHOICES[playerMove]) {
+            throw new Error('Invalid player choice.');
+          }
+
+          const computerMove = getComputerChoice();
+          const outcome = determineOutcome(playerMove, computerMove);
+
+          if (outcome === 'win') {
+            playerScore += 1;
+          } else if (outcome === 'lose') {
+            computerScore += 1;
+          }
+
+          updateDisplay(playerMove, computerMove, outcome);
+        } catch (error) {
+          console.error('Error playing round:', error);
+          outcomeMessageEl.textContent = 'Something went wrong. Please try again.';
+        }
+      }
+
+      /**
+       * Resets scores and clears the last round's display.
+       */
+      function resetGame() {
+        playerScore = 0;
+        computerScore = 0;
+
+        playerScoreEl.textContent = '0';
+        computerScoreEl.textContent = '0';
+        roundChoicesEl.textContent = 'Choose Stone, Paper, or Scissors to play.';
+        outcomeMessageEl.textContent = 'Make your move!';
+        outcomeMessageEl.classList.remove('outcome-win', 'outcome-lose', 'outcome-draw');
+      }
+
+      // Attach click listeners to each choice button
+      choiceButtons.forEach(function (button) {
+        button.addEventListener('click', function () {
+          const selectedChoice = button.getAttribute('data-choice');
+          playRound(selectedChoice);
+        });
+      });
+
+      // Attach click listener to the reset button
+      resetButton.addEventListener('click', resetGame);
+    })();
+  </script>
+</body>
+</html>
